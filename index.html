@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Lens RX Simulator v59.0</title>
+    <title>Lens RX Simulator v59.1</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <style>
@@ -196,6 +196,8 @@
         .band-legend span { display: block; font-size: 0.64em; color: var(--text-muted); line-height: 1.3; }
         .scale-legend .bar { height: 10px; border-radius: 3px; }
         .scale-legend .ends { display: flex; justify-content: space-between; margin-top: 3px; font-size: 0.68em; color: var(--text-muted); }
+        .zone-key { display: flex; gap: 9px; align-items: center; margin-top: 10px; font-size: 0.76em; color: #c9cbd8; line-height: 1.45; }
+        .zone-key i { flex: 0 0 30px; height: 20px; border-radius: 3px; border-left: 1px solid rgba(255,255,255,0.7); background: linear-gradient(90deg, rgba(244,240,255,0.35), rgba(244,240,255,0.75)); }
         .map-note { margin: 0; font-size: 0.72em; color: var(--text-muted); line-height: 1.45; }
         .map-hint { margin: 0; font-size: 0.8em; color: var(--text-muted); }
         .point-card { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
@@ -393,7 +395,7 @@
 <body>
     <div class="app-header">
         <h1>Lens RX Simulator</h1>
-        <span class="version-tag">v59.0</span>
+        <span class="version-tag">v59.1</span>
         <button class="tutorial-btn" id="tutorialBtn" title="How to use this simulator">?</button>
     </div>
     <div class="main-container">
@@ -533,7 +535,7 @@
                     <label class="switch"><input type="checkbox" id="actualSizeToggle"><span class="track"></span></label>
                 </div>
                 <div id="mapLegend"></div>
-                <p class="map-note" id="mapNote">Colour = whichever is worst here: blur for the task, which includes unwanted cylinder (1 D &asymp; 20/40), or swim (6% &asymp; Good, 12% &asymp; Soft). Tap a point to see each.</p>
+                <p class="map-note" id="mapNote">Colour = blur for the task, which includes unwanted cylinder (1 D &asymp; 20/40). Fishbowl counts as minor at most, because it comes with the prescription in any lens type; compare it under Compare materials. Tap a point to see each.</p>
                 <div class="toggle-row">
                     <span class="grow muted">Show a square grid as seen through the lens</span>
                     <label class="switch"><input type="checkbox" id="gridToggle" checked><span class="track"></span></label>
@@ -585,10 +587,10 @@
             <div class="tut-section">
                 <h3>Reading the Lens Map</h3>
                 <p>The map is calculated, not drawn: every point traces a real ray from the eye's centre of rotation through the designed lens surfaces (Snell's law + Coddington's equations), for a 4.5 mm pupil. It is seen from your side and edged to your frame, so the nose is on the left for the right eye.</p>
-                <p><strong style="color:var(--text-color)">All-in-one</strong> colours each point by whichever is worst there: blur for the chosen task (unwanted cylinder included; 1 D &asymp; 20/40) or swim (6% &asymp; Good, 12% &asymp; Soft). Tap any point to see each. The other chips show one quantity at a time.</p>
+                <p><strong style="color:var(--text-color)">All-in-one</strong> colours each point by its blur for the chosen task (unwanted cylinder included; 1 D &asymp; 20/40). The fishbowl of the prescription counts as minor at most: it comes with the prescription in any lens type.</p>
                 <div class="tut-row"><div class="tut-swatch" style="background:#1FB5A5"></div><span><strong style="color:#fff">Great</strong> &mdash; nothing to notice (about 20/25 or better).</span></div>
                 <div class="tut-row"><div class="tut-swatch" style="background:#7BC74D"></div><span><strong style="color:#fff">Good</strong> &mdash; minor (20/40, the driving standard).</span></div>
-                <div class="tut-row"><div class="tut-swatch" style="background:#F4D03F"></div><span><strong style="color:#fff">Noticeable</strong> &mdash; soft or swims (about 20/50&ndash;20/70).</span></div>
+                <div class="tut-row"><div class="tut-swatch" style="background:#F4D03F"></div><span><strong style="color:#fff">Noticeable</strong> &mdash; soft (about 20/50&ndash;20/70).</span></div>
                 <div class="tut-row"><div class="tut-swatch" style="background:#F0883E"></div><span><strong style="color:#fff">Strong</strong> &mdash; turn your head instead (20/80&ndash;20/200).</span></div>
                 <div class="tut-row"><div class="tut-swatch" style="background:#D64545"></div><span><strong style="color:#fff">Severe</strong> &mdash; avoid. Hatched grey = so far off-axis the eye can't look through it.</span></div>
                 <p style="margin-top:8px">The dark grid is a square grid as it really appears through the lens. Lines that bend or lean are the distortion patients feel as "swim" when they move their head.</p>
@@ -610,7 +612,7 @@
 
             <div class="tut-section">
                 <h3>Compare Materials and Multiple Screens</h3>
-                <p><strong style="color:var(--text-color)">Compare materials</strong> cuts 1.60, 1.67 and 1.74 through their thickest point at one scale, maps fishbowl and wrap, line bending, clarity and thickness for each, and lists the thickness in five frames.</p>
+                <p><strong style="color:var(--text-color)">Compare materials</strong> cuts 1.60, 1.67 and 1.74 through their thickest point at one scale, maps fishbowl and wrap (with the side zones of a progressive or Multi-Functional), line bending, clarity and thickness for each, and lists the thickness in five frames.</p>
                 <p><strong style="color:var(--text-color)">Multiple screens</strong> shows one to three monitors through a single vision computer lens, a Multi-Functional and a progressive. Set the distance and how much you turn your head.</p>
             </div>
 
@@ -765,12 +767,12 @@ const LensPhysics = (() => {
   // ---- progressive / office surface designs
   const DESIGNS = {
     // Digital free-form progressive, 14 mm corridor.
-    progressive: { startY: -4, endBeyond: 1, q: 4, spread: 1.45, steer: 0, cap: 1.0, tail: 0.30, lobe: 0.45, office: false },
+    progressive: { startY: -4, endBeyond: 1, q: 4, spread: 1.45, steer: 0, cap: 1.0, tail: 0.30, lobe: 0.45, blend: 1.3, rise: 2.0, office: false },
     // Wide, soft free-form progressive: 17 mm corridor, unwanted cylinder steered away from the middle.
-    'progressive-wide': { startY: -4, endBeyond: 1, q: 4, spread: 1.55, steer: 0.25, cap: 0.90, tail: 0.25, lobe: 0.40, office: false },
+    'progressive-wide': { startY: -4, endBeyond: 1, q: 4, spread: 1.55, steer: 0.25, cap: 0.90, tail: 0.25, lobe: 0.40, blend: 1.5, rise: 2.5, office: false },
     // Office lens like Multi-Functional 2.1: a small power change spread over the whole lens height.
     // Costco publishes no zone widths, so this is an estimate for the class; `tuning` matches it to a lab map.
-    'hd-multi': { startY: -18, endBeyond: 2, q: 4, spread: 1.60, steer: 0.25, cap: 0.75, tail: 0.20, lobe: 0.30, office: true },
+    'hd-multi': { startY: -18, endBeyond: 2, q: 4, spread: 1.60, steer: 0.25, cap: 0.75, tail: 0.20, lobe: 0.30, blend: 2.5, rise: 2.0, office: true },
   };
 
   function makePal(design, add, corridorMm, nasal, inset, reachFt, tuning) {
@@ -785,17 +787,21 @@ const LensPhysics = (() => {
     const along = (y) => topAdd + range * ramp((y - startY) / span);
     const slopeAt = (y) => { const t = (y - startY) / span; return t <= 0 || t >= 1 ? 0 : range * (1 - Math.pow(Math.abs(2 * t - 1), q)) / norm / span; };
     const umbilic = (y) => nasal * inset * ramp((y - startY) / span);
-    function at(x, y) {
+    const step = (t) => 1 / (1 + Math.exp(-t));
+    function at(x, y0) {
+      const dx = x - umbilic(y0);
+      // The side zones blend into the distance and reading areas: they climb a little toward the rim and fade out gradually.
+      const y = y0 + d.rise * (1 - Math.exp(-Math.pow(dx / 16, 2)));
+      const core = peak * step((y - startY - 1) / d.blend) * step((endY - y) / (1.3 * d.blend));
       const tail = peak * d.tail * Math.exp(-Math.pow((y - mid) / tailSigma, 2));
-      const lobe = y <= mid ? 0 : peak * d.lobe * Math.exp(-Math.pow(Math.max(0, y - endY) / 12, 2));
-      const grad = Math.max(slopeAt(y), tail, lobe);
+      const lobe = peak * d.lobe * step((y - mid) / d.blend) * Math.exp(-Math.pow(Math.max(0, y - endY) / 12, 2));
+      const grad = Math.cbrt(core ** 3 + tail ** 3 + lobe ** 3);
       const env = 0.12 + 0.88 * smooth((y - (startY - 3)) / ((endY + 2) - (startY - 3)));
       const cap = Math.max(0.05, range * d.cap * env);
-      const dx = x - umbilic(y);
       // Minkwitz, spread by the design; `steer` widens the middle of the corridor only (Sheedy et al. 2005).
       const spread = (d.spread + d.steer * Math.exp(-Math.pow((y - mid) / (0.35 * span), 2))) * tuning;
       const cyl = cap * Math.tanh(2 * grad * Math.abs(dx) / (cap * spread));
-      const meanAdd = along(y) * (1 - 0.30 * cyl / cap);
+      const meanAdd = along(y0) * (1 - 0.30 * cyl / cap);
       const axis = Math.PI / 2 + Math.sign(dx) * nasal * (Math.PI / 4) * Math.tanh(Math.abs(dx) / 5);
       const a = pv.meridians(cyl / 2, axis, -cyl / 2);
       return { meanAdd, j0: a.j0, j45: a.j45, cyl };
@@ -1028,7 +1034,7 @@ const RISK_BANDS = [
 
 // The lens map, as in the app's Lens tab.
 const MAP_MODES = [
-  { id: 'combined',  label: 'All-in-one',   unit: '',   explain: 'The worse of blur (unwanted cylinder included) and swim at each point — closest to what you notice looking through.' },
+  { id: 'combined',  label: 'All-in-one',   unit: '',   explain: 'How clear each point is, side distortion included, plus a little for the fishbowl of the prescription.' },
   { id: 'clarity',   label: 'Clarity',      unit: '',   explain: 'Predicted sharpness for the chosen task, as eye-chart acuity.' },
   { id: 'astig',     label: 'Unwanted cyl', unit: 'D',  explain: 'Astigmatism the lens adds by itself — the lens maker’s classic iso-cylinder plot.' },
   { id: 'power',     label: 'Add / power',  unit: 'D',  explain: 'Extra plus the lens gives at each point. Progressives ramp it up the corridor.' },
@@ -1045,7 +1051,7 @@ const MAP_TASKS = [
 const HEAT_BANDS = [
   { max: 0.10,     color: '#1FB5A5', label: 'Sharp',       meaning: '20/25',             combined: 'Great',      combinedMeaning: 'nothing to notice' },
   { max: 0.30,     color: '#7BC74D', label: 'Good',        meaning: '20/40',             combined: 'Good',       combinedMeaning: 'minor' },
-  { max: 0.55,     color: '#F4D03F', label: 'Soft',        meaning: 'about 20/50–20/70', combined: 'Noticeable', combinedMeaning: 'soft or swims' },
+  { max: 0.55,     color: '#F4D03F', label: 'Soft',        meaning: 'about 20/50–20/70', combined: 'Noticeable', combinedMeaning: 'soft' },
   { max: 1.0,      color: '#F0883E', label: 'Blurry',      meaning: '20/80–20/200',      combined: 'Strong',     combinedMeaning: 'turn your head' },
   { max: Infinity, color: '#D64545', label: 'Very blurry', meaning: 'worse than 20/200', combined: 'Severe',     combinedMeaning: 'avoid' },
 ];
@@ -1101,6 +1107,7 @@ const Palette = (() => {
  * Puts swim on the same 0–1.1 scale as acuity (logMAR) for the all-in-one map. Unwanted cylinder is
  * already part of the blur (1 D ≈ 20/40), so it is not scored a second time.
  */
+const FISHBOWL_MAX = 0.20;
 const Scores = (() => {
   const bands = [0.10, 0.30, 0.55, 1.0], swim = [3, 6, 12, 25];   // 3% unnoticed · 6% mild · 12% clear · 25% strong
   return {
@@ -1110,6 +1117,9 @@ const Scores = (() => {
       for (let i = 0; i < 3; i++) if (v <= swim[i + 1]) return bands[i] + (bands[i + 1] - bands[i]) * (v - swim[i]) / (swim[i + 1] - swim[i]);
       return bands[3];
     },
+    // The steady fishbowl of a prescription is there in every lens type and does not blur anything, so on the
+    // all-in-one map it counts for a third and as minor at most (a judgement). It has its own map under Compare materials.
+    fishbowl(v) { return FISHBOWL_MAX * (1 - Math.exp(-this.swim(v / 3) / FISHBOWL_MAX)); },
   };
 })();
 
@@ -1248,7 +1258,7 @@ function physZones(model) {
 // LENS GRID
 // The optics sampled every 0.75 mm across the lens, the way the app's LensGrid does; maps interpolate it.
 // =========================
-const GRID_FIELDS = ['ok', 'm', 'j0', 'j45', 'add', 'addCyl', 'prism', 'thick', 'lon', 'lat', 'theta'];
+const GRID_FIELDS = ['ok', 'reach', 'm', 'j0', 'j45', 'add', 'addCyl', 'prism', 'thick', 'lon', 'lat', 'theta'];
 
 function buildLensGrid(model, step = 0.75) {
     const o = model.outline, x0 = o.left - 4, y0 = o.top - 4;
@@ -1268,6 +1278,23 @@ function buildLensGrid(model, step = 0.75) {
     }
     const g = { x0, y0, step, cols, rows, F };
     g.swim = swimField(g);
+    // Carry values one node past the reachable area, so its edge is a smooth line and not grid steps.
+    const near = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+    const inside = (r, c) => r >= 0 && c >= 0 && r < rows && c < cols && F.ok[r * cols + c] > 0;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        if (inside(r, c)) continue;
+        const from = near.filter(([a, b]) => inside(r + a, c + b) && inside(r + 2 * a, c + 2 * b)), use = from.length ? from : near.filter(([a, b]) => inside(r + a, c + b));
+        if (use.length) GRID_FIELDS.forEach(k => {
+            if (k === 'ok' || k === 'reach' || k === 'thick') return;
+            F[k][r * cols + c] = use.reduce((sum, [a, b]) => sum + (from.length ? 2 * F[k][(r + a) * cols + c + b] - F[k][(r + 2 * a) * cols + c + 2 * b] : F[k][(r + a) * cols + c + b]), 0) / use.length;
+        });
+    }
+    const bell = [1, 4, 6, 4, 1];
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        let sum = 0;
+        for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) sum += bell[a + 2] * bell[b + 2] * F.ok[clamp(r + a, 0, rows - 1) * cols + clamp(c + b, 0, cols - 1)];
+        F.reach[r * cols + c] = sum / 256;
+    }
     return g;
 }
 
@@ -1319,7 +1346,7 @@ function sampleGrid(g, x, y, out) {
         const f = F[GRID_FIELDS[k]], top = f[a] + (f[b] - f[a]) * tx, bottom = f[c] + (f[d] - f[c]) * tx;
         out[GRID_FIELDS[k]] = top + (bottom - top) * ty;
     }
-    return F.ok[a] > 0 && F.ok[b] > 0 && F.ok[c] > 0 && F.ok[d] > 0;
+    return out.reach >= 0.5;
 }
 
 function swimAt(g, x, y) {
@@ -1359,7 +1386,7 @@ function renderMap(phys, p, widthPx) {
             const j = Math.hypot(s.j0, s.j45);
             switch (mode) {
                 case 'combined':
-                    values[i] = Math.max(LensPhysics.logMar(taskBlur(task, s.m, j, acc)), Scores.swim(swimAt(g, x, y)));
+                    values[i] = Math.cbrt(LensPhysics.logMar(taskBlur(task, s.m, j, acc)) ** 3 + Scores.fishbowl(swimAt(g, x, y)) ** 3);
                     break;
                 case 'clarity': values[i] = LensPhysics.logMar(taskBlur(task, s.m, j, acc)); break;
                 case 'astig': values[i] = 2 * j; break;
@@ -1386,7 +1413,7 @@ function renderMap(phys, p, widthPx) {
             col = clarityLike ? Palette.clarity(v) : Palette.sequential((mode === 'power' ? Math.abs(v) : v) / scaleMax);
             // Contour lines where the value crosses a level between neighbours.
             const right = px + 1 < widthPx ? values[i + 1] : v, down = py + 1 < heightPx ? values[i + widthPx] : v;
-            if (!isNaN(right) && !isNaN(down)) {
+            if (!isNaN(right) && !isNaN(down) && !beyond[i + 1] && !beyond[i + widthPx]) {
                 const crosses = clarityLike
                     ? levels.some(L => (v - L) * (right - L) < 0 || (v - L) * (down - L) < 0)
                     : Math.floor(v / contourStep) !== Math.floor(right / contourStep) || Math.floor(v / contourStep) !== Math.floor(down / contourStep);
@@ -1812,7 +1839,9 @@ function drawMaterials(p) {
     drawSections(items);
 
     const info = MAT_MAPS.find(m => m.id === matMap);
-    ui.matMapTitle.textContent = info.title; ui.matMapSub.textContent = info.sub;
+    const zones = showsZones(a.lens), zoneName = p.mode === 'hd-multi' ? 'Multi-Functional' : 'progressive';
+    ui.matMapTitle.textContent = info.title;
+    ui.matMapSub.textContent = info.sub + (zones ? ' The pale areas are the ' + zoneName + '’s own side distortion.' : '');
     ui.matMapChips.innerHTML = chips(MAT_MAPS, matMap);
     ui.matGrid.innerHTML = items.map(i => '<div class="mat-col"><h4>' + i.key + '</h4><canvas data-key="' + i.key + '"></canvas>' +
         '<div class="pair"><span>Thickest</span><b>' + one(i.lens.thickest) + ' mm</b></div>' +
@@ -1829,6 +1858,7 @@ function drawMaterials(p) {
         : '<div class="band-legend">' + HEAT_BANDS.map((b, k) => '<div><div class="bar" style="background:' + b.color + '"></div><b>' +
             (matMap === 'clarity' ? b.label : ['Under 2%', '2–5%', '5–10%', '10–25%', 'Over 25%'][k]) + '</b><span>' +
             (matMap === 'clarity' ? b.meaning : ['very flat view', 'slight', 'some bend', 'strong bend', 'far edge'][k]) + '</span></div>').join('') + '</div>';
+    if (zones) ui.matLegend.innerHTML += '<div class="zone-key"><i></i><span>Pale area: side distortion from the ' + zoneName + ' design. The thin line is where it starts to be noticeable (0.50 D); it builds up gradually from there. It comes from the design, so it is the same in all three materials.</span></div>';
     ui.matLegend.innerHTML += '<p class="map-note" style="margin-top:8px">“Curve depth” is how far the ' + (a.lens.model.lens.m < 0 ? 'back' : 'front') + ' of the lens curves away from flat by the rim. “Centre curve” is that face’s curve at the middle, on the 1.53 scale of a lens clock. All three are compared on the same front curve. Side clarity and line bending are judged ' + SIDE_MM + ' mm from the centre.</p>';
 
     // Thickness by frame.
@@ -1895,9 +1925,14 @@ function drawSections(items) {
     ui.sectionNote.textContent = 'Each lens cut through ' + (items[0].lens.edge >= items[0].lens.center ? 'its thickest edge' : 'the middle') + ', all at the same scale (' + Math.round(100 * scale * dpr / getPxPerMm()) + '% of actual size). The orange line is the thickest point; “curve” is how deep the bowl is at the rim.';
 }
 
+const SIDE_ZONE = 0.50;   // dioptres of unwanted cylinder where a side zone starts to be noticed
+/** The fishbowl and bending maps also show the side zones of a progressive or Multi-Functional lens. */
+function showsZones(lens) { return !!lens.model.pal && (matMap === 'wrap' || matMap === 'distortion'); }
+
 function drawMiniMap(cv, lens, acc, maxT) {
     const o = lens.model.outline, w = cv.clientWidth || 200, spanX = o.right - o.left + 2, spanY = o.bottom - o.top + 2;
     const W = Math.min(360, Math.round(w * dpr)), H = Math.round(W * spanY / spanX), mm = spanX / W, s = {};
+    const zones = showsZones(lens);
     cv.width = W; cv.height = H; cv.style.height = (w * spanY / spanX) + 'px';
     const g = cv.getContext('2d'), img = g.createImageData(W, H), d = img.data;
     for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
@@ -1913,6 +1948,14 @@ function drawMiniMap(cv, lens, acc, maxT) {
         if (ok && matMap === 'distortion') {   // a square grid as it looks through the lens
             const off = Math.min(Math.abs(s.lon / 7 - Math.round(s.lon / 7)), Math.abs(s.lat / 7 - Math.round(s.lat / 7))) * 7 / (mm * 2.3);
             if (off < 1) col = Palette.mix(col, [16, 16, 24], 0.55 * (1 - off));
+        }
+        // A progressive's side zones: a pale veil that thickens with the distortion, and a line where it starts to show.
+        if (ok && zones) {
+            const c = s.addCyl, veil = 0.62 * clamp((c - 0.25) / 1.25, 0, 1);
+            col = Palette.mix(col, [244, 240, 255], veil);
+            const gx = sampleGrid(lens.grid, x + 0.4, y, s) ? s.addCyl - c : 0, gy = sampleGrid(lens.grid, x, y + 0.4, s) ? s.addCyl - c : 0;
+            const away = Math.abs(c - SIDE_ZONE) / Math.max(1e-4, Math.hypot(gx, gy) / 0.4) / mm / (W / w);   // CSS px from the line
+            if (away < 1) col = Palette.mix(col, [255, 255, 255], 0.55 * (1 - away));
         }
         d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = 255;
     }
