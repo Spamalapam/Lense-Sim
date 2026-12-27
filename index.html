@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Lens RX Simulator v58.0</title>
+    <title>Lens RX Simulator v59.0</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <style>
@@ -292,6 +292,41 @@
         .hd-info-callout.visible { display: block; }
         .hd-info-callout strong { color: var(--accent-warm); }
 
+        /* ── Views: map / materials / screens ── */
+        .view-tabs { display: flex; width: 100%; max-width: 760px; border: 1px solid var(--border-color); border-radius: var(--radius); overflow: hidden; }
+        .view-tab {
+            flex: 1; padding: 12px 6px; background: var(--surface-color); border: 0; border-right: 1px solid var(--border-color);
+            color: var(--text-muted); font-family: 'DM Sans', sans-serif; font-size: 0.85em; font-weight: 600; cursor: pointer;
+        }
+        .view-tab:last-child { border-right: 0; }
+        .view-tab.active { background: var(--primary-glow); color: var(--primary-color); box-shadow: inset 0 -2px 0 var(--primary-color); }
+        .view { display: none; flex-direction: column; align-items: center; gap: 1.2em; width: 100%; }
+        .view.active { display: flex; }
+        .rx-card .chip-row { margin-top: 10px; }
+        .map-chip { min-height: 34px; }
+        .verdict { margin: 0; font-size: 0.95em; line-height: 1.5; color: #fff; }
+        .mat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+        .mat-col { background: var(--surface-alt); border-radius: var(--radius); padding: 10px; min-width: 0; }
+        .mat-col h4 { margin: 0 0 6px; font-size: 1.05em; color: #fff; font-family: 'JetBrains Mono', monospace; }
+        .mat-col canvas { display: block; width: 100%; }
+        .mat-col .pair { display: flex; justify-content: space-between; gap: 6px; font-size: 0.76em; color: var(--text-muted); margin-top: 6px; }
+        .mat-col .pair b { white-space: nowrap; color: #fff; font-family: 'JetBrains Mono', monospace; font-weight: 600; text-align: right; }
+        #sectionCanvas { display: block; width: 100%; }
+        .frame-table { width: 100%; border-collapse: collapse; font-size: 0.82em; }
+        .frame-table th { text-align: left; color: var(--text-muted); font-weight: 600; padding: 6px 6px; }
+        .frame-table td { padding: 7px 6px; border-top: 1px solid var(--border-color); color: var(--text-color); vertical-align: middle; }
+        .frame-table td.num { width: 21%; font-family: 'JetBrains Mono', monospace; color: #fff; }
+        .frame-table tr.mine td:first-child { color: var(--primary-color); font-weight: 600; }
+        .frame-table small { display: block; color: var(--text-muted); }
+        .frame-table .barline { height: 5px; border-radius: 3px; background: #5fb8e8; margin-top: 4px; }
+        .desk-row { background: var(--surface-alt); border-radius: var(--radius); padding: 10px 12px; }
+        .desk-row canvas { display: block; width: 100%; border-radius: 4px; }
+        .desk-row .head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+        .desk-row .head b { color: #fff; font-size: 0.95em; }
+        .desk-row .head span { font-family: 'JetBrains Mono', monospace; font-size: 0.78em; }
+        .desk-row p { margin: 7px 0 0; font-size: 0.78em; color: var(--text-muted); line-height: 1.45; }
+        .slider-group input[type="range"] { min-width: 0; }
+
         /* ── Tutorial Modal ── */
         .modal-overlay {
             display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7);
@@ -349,13 +384,16 @@
             .controls.is-collapsed .controls-body { display: none; }
             .controls-body { padding: 1.2em 1.4em; max-height: 60vh; overflow-y: auto; }
             .tut-compare { grid-template-columns: 1fr; }
+            .mat-col { padding: 8px; }
+            .mat-col .pair { flex-direction: column; gap: 1px; }
+            .mat-col .pair b { text-align: left; font-size: 1.15em; }
         }
     </style>
 </head>
 <body>
     <div class="app-header">
         <h1>Lens RX Simulator</h1>
-        <span class="version-tag">v58.0</span>
+        <span class="version-tag">v59.0</span>
         <button class="tutorial-btn" id="tutorialBtn" title="How to use this simulator">?</button>
     </div>
     <div class="main-container">
@@ -382,8 +420,18 @@
                 <div id="progressiveAddGroup">
                     <div class="input-group"><label>ADD Power</label><div class="slider-group"><input type="range" id="addPower" min="0.75" max="3.50" value="2.00" step="0.25"><span id="addPowerValue">+2.00</span></div></div>
                 </div>
+                <div id="palDesignGroup">
+                    <div class="input-group"><label>Progressive design</label><div class="chip-row" id="palDesignChips"></div><div class="cal-hint" id="palFitHint" style="margin-top:6px;"></div></div>
+                </div>
+                <div id="reachGroup">
+                    <div class="input-group"><label>Multi-Functional: top of lens is sharp out to</label><div class="slider-group"><input type="range" id="reachFt" min="3" max="10" value="6" step="0.5"><span id="reachFtValue">6 ft</span></div></div>
+                </div>
+                <div id="tuningGroup">
+                    <div class="input-group"><label>Match to the lab&rsquo;s lens map (width)</label><div class="slider-group"><input type="range" id="tuning" min="0.6" max="2" value="1" step="0.05"><span id="tuningValue">&times;1.00</span></div>
+                    <div class="cal-hint" style="margin-top:6px;">Leave at &times;1.00 unless you have the lab&rsquo;s own map for this lens.</div></div>
+                </div>
                 <div class="hd-info-callout" id="hdInfoCallout">
-                    <strong>Multi-Functional 2.1</strong> &mdash; an office design: much less power change spread over a longer corridor, so the middle is several times wider than a progressive. The top keeps some plus, so vision is sharp out to about <strong>6 ft</strong> and softer beyond &mdash; built for desk, computer and close work, not driving.
+                    <strong>Multi-Functional 2.1</strong> &mdash; an office design: much less power change spread over a longer corridor, so the middle is several times wider than a progressive. The top keeps some plus, so vision is sharp out to about <strong id="hdReach">6 ft</strong> and softer beyond &mdash; built for desk, computer and close work, not driving.
                 </div>
 
                 <hr class="divider">
@@ -430,7 +478,46 @@
             <div class="rx-card">
                 <div class="rx-line" id="rxLine"></div>
                 <div class="rx-design" id="rxDesign"></div>
+                <div class="chip-row warm" id="quickType"></div>
+                <div class="chip-row" id="quickMaterial"></div>
             </div>
+            <div class="view-tabs" id="viewTabs">
+                <button class="view-tab active" data-view="map">Lens map</button>
+                <button class="view-tab" data-view="materials">Compare materials</button>
+                <button class="view-tab" data-view="desk">Multiple screens</button>
+            </div>
+            <div class="view" id="view-materials">
+                <div class="map-panel">
+                    <div><h3>1.60, 1.67 and 1.74 side by side</h3><p class="map-sub">Same prescription, frame and lens type. Only the material changes.</p></div>
+                    <div class="chip-row" id="strengthChips"></div>
+                    <p class="verdict" id="matVerdict"></p>
+                    <canvas id="sectionCanvas"></canvas>
+                    <p class="map-note" id="sectionNote"></p>
+                </div>
+                <div class="map-panel">
+                    <div><h3 id="matMapTitle"></h3><p class="map-sub" id="matMapSub"></p></div>
+                    <div class="chip-row" id="matMapChips"></div>
+                    <div class="mat-grid" id="matGrid"></div>
+                    <div id="matLegend"></div>
+                </div>
+                <div class="map-panel">
+                    <div><h3>Thickest point in different frames</h3><p class="map-sub" id="frameSub"></p></div>
+                    <div class="chip-row warm" id="frameTypeChips"></div>
+                    <table class="frame-table" id="frameTable"></table>
+                </div>
+            </div>
+            <div class="view" id="view-desk">
+                <div class="map-panel">
+                    <div><h3>What your screens look like through each lens</h3><p class="map-sub" id="deskSub"></p></div>
+                    <div class="chip-row" id="screenChips"></div>
+                    <div class="chip-row warm" id="sizeChips"></div>
+                    <div class="input-group" style="margin:0"><label>Distance to the screens</label><div class="slider-group"><input type="range" id="deskDist" min="50" max="110" value="70" step="5"><span id="deskDistValue"></span></div></div>
+                    <div class="input-group" style="margin:0"><label>How you look around</label><div class="slider-group"><input type="range" id="headTurn" min="0" max="90" value="70" step="10"><span id="headTurnValue" style="min-width:108px"></span></div></div>
+                    <div id="deskRows" style="display:flex;flex-direction:column;gap:10px"></div>
+                    <p class="map-note"><strong>Crisp</strong> means 20/30 or better; <strong>soft</strong> is down to 20/40, about the limit for 12-point text. Text is drawn enlarged, and its blur is enlarged by the same amount, so it looks as clear or as soft as normal 12-point text would. Uses the clearer eye at each spot and assumes the other lens is a mirror image. The head is assumed to turn and nod for the share you set, with the chin wherever the screens are clearest overall. Zone widths for progressive and Multi-Functional lenses are estimates; the maker does not publish them.</p>
+                </div>
+            </div>
+            <div class="view active" id="view-map">
             <div class="map-panel">
                 <div>
                     <h3>Your lens, point by point</h3>
@@ -446,7 +533,7 @@
                     <label class="switch"><input type="checkbox" id="actualSizeToggle"><span class="track"></span></label>
                 </div>
                 <div id="mapLegend"></div>
-                <p class="map-note" id="mapNote">Colour = whichever is worst here: blur for the task, unwanted cylinder (0.5 D &asymp; Good, 1 D &asymp; Soft) or swim (6% &asymp; Good, 12% &asymp; Soft). Tap a point to see all three.</p>
+                <p class="map-note" id="mapNote">Colour = whichever is worst here: blur for the task, which includes unwanted cylinder (1 D &asymp; 20/40), or swim (6% &asymp; Good, 12% &asymp; Soft). Tap a point to see each.</p>
                 <div class="toggle-row">
                     <span class="grow muted">Show a square grid as seen through the lens</span>
                     <label class="switch"><input type="checkbox" id="gridToggle" checked><span class="track"></span></label>
@@ -475,6 +562,7 @@
                 <h4>Viewing Distance Zones</h4>
                 <div class="dist-zones" id="distZoneChips"></div>
             </div>
+            </div>
         </div>
     </div>
 
@@ -497,7 +585,7 @@
             <div class="tut-section">
                 <h3>Reading the Lens Map</h3>
                 <p>The map is calculated, not drawn: every point traces a real ray from the eye's centre of rotation through the designed lens surfaces (Snell's law + Coddington's equations), for a 4.5 mm pupil. It is seen from your side and edged to your frame, so the nose is on the left for the right eye.</p>
-                <p><strong style="color:var(--text-color)">All-in-one</strong> colours each point by whichever is worst there: blur for the chosen task, unwanted cylinder (0.5 D &asymp; Good, 1 D &asymp; Soft) or swim (6% &asymp; Good, 12% &asymp; Soft). Tap any point to see all three. The other chips show one quantity at a time.</p>
+                <p><strong style="color:var(--text-color)">All-in-one</strong> colours each point by whichever is worst there: blur for the chosen task (unwanted cylinder included; 1 D &asymp; 20/40) or swim (6% &asymp; Good, 12% &asymp; Soft). Tap any point to see each. The other chips show one quantity at a time.</p>
                 <div class="tut-row"><div class="tut-swatch" style="background:#1FB5A5"></div><span><strong style="color:#fff">Great</strong> &mdash; nothing to notice (about 20/25 or better).</span></div>
                 <div class="tut-row"><div class="tut-swatch" style="background:#7BC74D"></div><span><strong style="color:#fff">Good</strong> &mdash; minor (20/40, the driving standard).</span></div>
                 <div class="tut-row"><div class="tut-swatch" style="background:#F4D03F"></div><span><strong style="color:#fff">Noticeable</strong> &mdash; soft or swims (about 20/50&ndash;20/70).</span></div>
@@ -511,13 +599,19 @@
                 <div class="tut-compare">
                     <div class="tut-compare-card">
                         <h4 class="prog">Progressive</h4>
-                        <p>A digital free-form design (the Kirkland Signature HD Digital Progressive class). Distance to infinity at the top, reading at the bottom. Minkwitz's law sets the corridor: unwanted cylinder grows sideways twice as fast as the add grows down, so stronger adds give narrower corridors (about 6 mm at +2.00).</p>
+                        <p>A digital free-form design (the Kirkland Signature HD Digital Progressive class). Distance to infinity at the top, reading at the bottom. Minkwitz's law sets the corridor: unwanted cylinder grows sideways twice as fast as the add grows down, so stronger adds give narrower corridors. <strong>Wide</strong> uses a longer 17 mm corridor (about 9 mm wide at +2.00 by the strict 0.50 D lab limit) and needs a taller frame; <strong>Standard</strong> uses 14 mm (about 6 mm wide).</p>
                     </div>
                     <div class="tut-compare-card">
                         <h4 class="hd">HD Multi-Functional</h4>
-                        <p>An office lens: a smaller power change over a longer corridor, so the middle is about 3× wider than a progressive. The top keeps extra plus, so vision is sharp to about 6 ft and soft beyond. Ideal for computer work, crafts and reading — not driving.</p>
+                        <p>An office lens: a smaller power change over a longer corridor, so the middle is about 3 to 4 times wider than a progressive. The top keeps extra plus, so vision is sharp to about 6 ft (adjustable) and soft beyond. Ideal for computer work, crafts and reading — not driving.</p>
                     </div>
                 </div>
+            </div>
+
+            <div class="tut-section">
+                <h3>Compare Materials and Multiple Screens</h3>
+                <p><strong style="color:var(--text-color)">Compare materials</strong> cuts 1.60, 1.67 and 1.74 through their thickest point at one scale, maps fishbowl and wrap, line bending, clarity and thickness for each, and lists the thickness in five frames.</p>
+                <p><strong style="color:var(--text-color)">Multiple screens</strong> shows one to three monitors through a single vision computer lens, a Multi-Functional and a progressive. Set the distance and how much you turn your head.</p>
             </div>
 
             <div class="tut-section">
@@ -670,14 +764,17 @@ const LensPhysics = (() => {
 
   // ---- progressive / office surface designs
   const DESIGNS = {
-    // Digital free-form progressive (the Kirkland Signature HD Digital Progressive class).
-    progressive: { startY: -4, endBeyond: 1, q: 4, spread: 1.45, cap: 1.0, tail: 0.30, lobe: 0.45, office: false },
-    // Office lens like Multi-Functional 2.1: top focused to about 6 ft, very wide middle.
-    'hd-multi': { startY: -18, endBeyond: 2, q: 4, spread: 1.30, cap: 0.80, tail: 0.25, lobe: 0.35, office: true },
+    // Digital free-form progressive, 14 mm corridor.
+    progressive: { startY: -4, endBeyond: 1, q: 4, spread: 1.45, steer: 0, cap: 1.0, tail: 0.30, lobe: 0.45, office: false },
+    // Wide, soft free-form progressive: 17 mm corridor, unwanted cylinder steered away from the middle.
+    'progressive-wide': { startY: -4, endBeyond: 1, q: 4, spread: 1.55, steer: 0.25, cap: 0.90, tail: 0.25, lobe: 0.40, office: false },
+    // Office lens like Multi-Functional 2.1: a small power change spread over the whole lens height.
+    // Costco publishes no zone widths, so this is an estimate for the class; `tuning` matches it to a lab map.
+    'hd-multi': { startY: -18, endBeyond: 2, q: 4, spread: 1.60, steer: 0.25, cap: 0.75, tail: 0.20, lobe: 0.30, office: true },
   };
 
-  function makePal(mode, add, corridorMm, nasal, inset, reachFt) {
-    const d = DESIGNS[mode];
+  function makePal(design, add, corridorMm, nasal, inset, reachFt, tuning) {
+    const d = DESIGNS[design];
     const topAdd = d.office ? Math.max(0, Math.min(1 / (reachFt * 0.3048) + 0.18, add - 0.25)) : 0;
     const startY = d.startY, endY = d.office ? 16 : corridorMm + d.endBeyond;
     const range = add - topAdd, span = endY - startY, q = d.q, norm = q / (q + 1);
@@ -695,7 +792,9 @@ const LensPhysics = (() => {
       const env = 0.12 + 0.88 * smooth((y - (startY - 3)) / ((endY + 2) - (startY - 3)));
       const cap = Math.max(0.05, range * d.cap * env);
       const dx = x - umbilic(y);
-      const cyl = cap * Math.tanh(2 * grad * Math.abs(dx) / (cap * d.spread));   // Minkwitz, spread by the design
+      // Minkwitz, spread by the design; `steer` widens the middle of the corridor only (Sheedy et al. 2005).
+      const spread = (d.spread + d.steer * Math.exp(-Math.pow((y - mid) / (0.35 * span), 2))) * tuning;
+      const cyl = cap * Math.tanh(2 * grad * Math.abs(dx) / (cap * spread));
       const meanAdd = along(y) * (1 - 0.30 * cyl / cap);
       const axis = Math.PI / 2 + Math.sign(dx) * nasal * (Math.PI / 4) * Math.tanh(Math.abs(dx) / 5);
       const a = pv.meridians(cyl / 2, axis, -cyl / 2);
@@ -718,7 +817,7 @@ const LensPhysics = (() => {
     const L = VERTEX + CRE;
     const nasal = p.side === 'R' ? -1 : 1;
     const shape = outline(p.outline);
-    const pal = p.mode === 'sv' ? null : makePal(p.mode, p.add, p.corridorMm || 14, nasal, 31 * (L + 2) / (400 + L + 2), p.reachFt || 6);
+    const pal = p.mode === 'sv' ? null : makePal(p.design || p.mode, p.add, p.corridorMm || 14, nasal, 31 * (L + 2) / (400 + L + 2), p.reachFt || 6, p.tuning || 1);
 
     // ∫add dy and its double integral (prism, surface height) on a 0.25 mm table.
     const T0 = -60, TS = 0.25, TN = 481, prismT = new Float64Array(TN), sagT = new Float64Array(TN);
@@ -742,7 +841,7 @@ const LensPhysics = (() => {
       if (pal) { t -= table(sagT, y) / (1000 * (nD - 1)); t += wedge * y; }
       return t;
     }
-    const rim = shape.points(144);
+    const rim = shape.points(144), fineRim = shape.points(1440);
 
     function optimize(c1, ct, power, front) {
       const angles = [10, 20, 30, 38].map(a => a * DEG), wts = [1, 1, 1, 0.6];
@@ -834,7 +933,7 @@ const LensPhysics = (() => {
     return {
       lens, pAxis, pAcross, nD, pal, surf, base, outline: shape, nasal,
       thickness: (x, y) => thickness(x, y, surf),
-      edge: () => { const t = rim.map(q => thickness(q[0], q[1], surf)); return { max: Math.max(...t), min: Math.min(...t) }; },
+      edge: () => { const t = fineRim.map(q => thickness(q[0], q[1], surf)); return { max: Math.max(...t), min: Math.min(...t) }; },
       point,
     };
   }
@@ -858,7 +957,7 @@ const LensPhysics = (() => {
     return { far: farV <= 0.02 ? Infinity : 1 / farV, near: 1 / Math.max(nearV, 0.02) };
   }
 
-  return { build, logMar, bestFocusBlur, snellen, focusRange, pv, PUPIL, DEG };
+  return { build, logMar, bestFocusBlur, snellen, focusRange, pv, PUPIL, DEG, sag: S.sag };
 })();
 </script>
 <script>
@@ -873,7 +972,10 @@ const ui = {};
  'addPower','addPowerValue','lensRight','lensLeft','rulerToggle','bestPossibleToggle',
  'distanceOverlayToggle','progressiveAddGroup','distanceInfoBar','distZoneChips','hdInfoCallout',
  'rxLine','rxDesign','mapExplain','mapModeChips','mapTaskChips','mapStage','mapSizeNote','actualSizeToggle','calibrateLink',
- 'mapLegend','mapNote','gridToggle','pointCard','profileCanvas','calSection'].forEach(id => ui[id] = document.getElementById(id));
+ 'mapLegend','mapNote','gridToggle','pointCard','profileCanvas','calSection',
+ 'palDesignGroup','palDesignChips','palFitHint','reachGroup','reachFt','reachFtValue','hdReach','tuningGroup','tuning','tuningValue',
+ 'quickType','quickMaterial','viewTabs','strengthChips','matVerdict','sectionCanvas','sectionNote','matMapTitle','matMapSub','matMapChips',
+ 'matGrid','matLegend','frameSub','frameTypeChips','frameTable','deskSub','screenChips','sizeChips','deskDist','deskDistValue','headTurn','headTurnValue','deskRows'].forEach(id => ui[id] = document.getElementById(id));
 
 const canvas = document.getElementById('lensCanvas');
 const ctx = canvas.getContext('2d');
@@ -886,6 +988,7 @@ let currentLensMode = 'sv';
 let rafPending = null;
 let lastParams = null;
 let mapMode = 'combined', mapTask = 'best', probe = null, actualSize = null, lastMap = null;
+let currentView = 'map', palDesign = 'wide';
 let refBarMm = 50;   // length of the reference bar under the lens profile
 
 const MATERIALS = {
@@ -908,7 +1011,11 @@ const FRAME_STYLES = {
   aviator:   { label: "Aviator",   sq: 2.6, flare: 0.10 },
   cateye:    { label: "Cat-eye",   sq: 2.8, flare: 0.20 },
 };
-const CORRIDOR_MM = 14;
+// Progressive designs: a longer corridor changes power more gently, which is what makes it wider.
+const PAL_DESIGNS = {
+  wide:     { label: "Wide",     key: "progressive-wide", corridor: 17 },
+  standard: { label: "Standard", key: "progressive",      corridor: 14 },
+};
 
 const RISK_BANDS = [
     { range: [0,5], label: "Near-Perfect" },     { range: [6,12], label: "Excellent" },
@@ -921,7 +1028,7 @@ const RISK_BANDS = [
 
 // The lens map, as in the app's Lens tab.
 const MAP_MODES = [
-  { id: 'combined',  label: 'All-in-one',   unit: '',   explain: 'The worst of blur, unwanted cylinder and swim at each point — closest to what you notice looking through.' },
+  { id: 'combined',  label: 'All-in-one',   unit: '',   explain: 'The worse of blur (unwanted cylinder included) and swim at each point — closest to what you notice looking through.' },
   { id: 'clarity',   label: 'Clarity',      unit: '',   explain: 'Predicted sharpness for the chosen task, as eye-chart acuity.' },
   { id: 'astig',     label: 'Unwanted cyl', unit: 'D',  explain: 'Astigmatism the lens adds by itself — the lens maker’s classic iso-cylinder plot.' },
   { id: 'power',     label: 'Add / power',  unit: 'D',  explain: 'Extra plus the lens gives at each point. Progressives ramp it up the corridor.' },
@@ -990,18 +1097,19 @@ const Palette = (() => {
   return { clarity: v => ramp(v, clarityStops, clarityColors), sequential: t => ramp(t, seqStops, seqColors), mix };
 })();
 
-/** Puts unwanted cylinder and swim on the same 0–1.1 scale as acuity (logMAR) for the all-in-one map. */
+/**
+ * Puts swim on the same 0–1.1 scale as acuity (logMAR) for the all-in-one map. Unwanted cylinder is
+ * already part of the blur (1 D ≈ 20/40), so it is not scored a second time.
+ */
 const Scores = (() => {
-  const bands = [0.10, 0.30, 0.55, 1.0];
-  function piecewise(v, xs) {
-    if (isNaN(v)) return 0;
-    if (v <= xs[0]) return bands[0] * v / xs[0];
-    for (let i = 0; i < xs.length - 1; i++) if (v <= xs[i + 1]) return bands[i] + (bands[i + 1] - bands[i]) * (v - xs[i]) / (xs[i + 1] - xs[i]);
-    return bands[bands.length - 1];
-  }
+  const bands = [0.10, 0.30, 0.55, 1.0], swim = [3, 6, 12, 25];   // 3% unnoticed · 6% mild · 12% clear · 25% strong
   return {
-    cyl: d => piecewise(d, [0.25, 0.5, 1.0, 2.0]),   // 0.25 D barely noticed · 0.5 D good · 1 D soft · 2 D blurry
-    swim: pct => piecewise(pct, [3, 6, 12, 25]),      // under 3% unnoticed · 6% mild swim · 12% clear swim · 25% strong
+    swim(v) {
+      if (isNaN(v)) return 0;
+      if (v <= swim[0]) return bands[0] * v / swim[0];
+      for (let i = 0; i < 3; i++) if (v <= swim[i + 1]) return bands[i] + (bands[i + 1] - bands[i]) * (v - swim[i]) / (swim[i + 1] - swim[i]);
+      return bands[3];
+    },
   };
 })();
 
@@ -1021,19 +1129,21 @@ function taskBlur(task, m, j, acc) {
 }
 
 /** Where the frame's lens sits around the pupil (the optical centre is the origin). */
-function fitOutline(frame, pd, side, mode) {
+function fitOutline(frame, pd, side, mode, corridor) {
     const st = FRAME_STYLES[frame.style] || FRAME_STYLES.rectangle;
     const dec = (frame.a + frame.dbl) / 2 - pd;   // pupil sits this far nasal of the frame's centre
-    const fittingHeight = mode === 'sv' ? frame.b / 2 + 3 : Math.max(frame.b / 2 + 4, CORRIDOR_MM + 6);
+    const fittingHeight = mode === 'sv' ? frame.b / 2 + 3 : Math.max(frame.b / 2 + 4, corridor + 6);
     return { cx: (side === 'R' ? 1 : -1) * dec, cy: fittingHeight - frame.b / 2, a: frame.a / 2, b: frame.b / 2, e: st.sq, flare: st.flare };
 }
 
 function lensParams(p, overrides) {
-    const o = overrides || {}, mat = o.material || p.material;
+    const o = overrides || {}, mat = o.material || p.material, mode = o.mode || p.mode, add = o.add || p.add || 2;
+    const pal = PAL_DESIGNS[o.palDesign || p.palDesign] || PAL_DESIGNS.wide;
     return {
-        sph: p.sph, cyl: p.cyl, axis: p.axis, add: p.add || 2, mode: p.mode, side: p.side,
+        sph: o.sph !== undefined ? o.sph : p.sph, cyl: o.cyl !== undefined ? o.cyl : p.cyl, axis: p.axis, add, mode, side: p.side,
+        design: mode === 'progressive' ? pal.key : mode, tuning: mode === 'sv' ? 1 : p.tuning || 1,
         material: { nd: mat.nd, abbe: mat.abbe, density: mat.density, minCenter: mat.centerThickness, minEdge: mat.minEdge },
-        aspheric: mat.aspheric, outline: fitOutline(o.frame || p.frame, o.pd || p.pd, p.side, p.mode), corridorMm: CORRIDOR_MM, reachFt: 6,
+        aspheric: mat.aspheric, outline: fitOutline(o.frame || p.frame, o.pd || p.pd, p.side, mode, pal.corridor), corridorMm: pal.corridor, reachFt: p.reachFt || 6,
     };
 }
 
@@ -1101,7 +1211,7 @@ function analyze(model, p, acc) {
     if (Math.abs(mag) > 4) drivers.push("Image size " + mag.toFixed(1) + "%");
     if (Math.abs(stretch) > 1) drivers.push("Cylinder stretches shapes " + Math.abs(stretch).toFixed(1) + "%");
     if (fringe > 0.2) drivers.push("Colour fringe " + fringe.toFixed(2) + "Δ at 1 cm (Abbe " + p.material.abbe + ")");
-    if (corridor !== null) drivers.push("Corridor " + corridor.toFixed(1) + " mm (< 0.5 D cyl)");
+    if (corridor !== null) drivers.push("Corridor " + (corridor >= 59 ? "full width" : corridor.toFixed(1) + " mm") + " (< 0.5 D cyl)");
     if (p.material.aspheric) drivers.push("Aspheric design (ray-optimised)");
     return { centerT: ct, edgeT: edge.max, comfort: 2 * radii / 16, usable, mag, stretch, fringe, corridor, score,
              confidence: p.mode === 'sv' ? 90 : 75, drivers, base: model.base };
@@ -1249,7 +1359,7 @@ function renderMap(phys, p, widthPx) {
             const j = Math.hypot(s.j0, s.j45);
             switch (mode) {
                 case 'combined':
-                    values[i] = Math.max(LensPhysics.logMar(taskBlur(task, s.m, j, acc)), Scores.cyl(2 * j), Scores.swim(swimAt(g, x, y)));
+                    values[i] = Math.max(LensPhysics.logMar(taskBlur(task, s.m, j, acc)), Scores.swim(swimAt(g, x, y)));
                     break;
                 case 'clarity': values[i] = LensPhysics.logMar(taskBlur(task, s.m, j, acc)); break;
                 case 'astig': values[i] = 2 * j; break;
@@ -1391,7 +1501,7 @@ function drawLensOverlays(p, model, at, scale) {
             c2.beginPath(); c2.arc(pt[0], pt[1], r * scale, 0, 2 * Math.PI); c2.stroke(); c2.restore();
         };
         const dist = at(0, -6);
-        ring(dist, 4); label('distance', dist[0] + 4.5 * scale, dist[1], '#fff');
+        ring(dist, 4); label(pal.topAdd > 0 ? 'room' : 'distance', dist[0] + 4.5 * scale, dist[1], '#fff');
         const near = at(pal.umbilic(pal.endY + 2), pal.endY + 2);
         ring(near, 3.5); label('reading', near[0] + 4 * scale, near[1], '#fff');
         c2.save(); c2.strokeStyle = 'rgba(255,255,255,0.55)'; c2.lineWidth = 1 * u; c2.setLineDash([3, 4]);
@@ -1500,7 +1610,9 @@ function updateDistanceUI(p, phys){
 }
 
 function updateRxCard(p, m){
-    const ml={sv:"Single Vision",progressive:"HD Progressive","hd-multi":"Multi-Functional 2.1"};
+    const ml={sv:"Single Vision",progressive:"HD Progressive ("+PAL_DESIGNS[p.palDesign].label.toLowerCase()+")","hd-multi":"Multi-Functional 2.1"};
+    ui.quickType.innerHTML=chips(LENS_TYPES,p.mode);
+    ui.quickMaterial.innerHTML=chips(MATERIAL_KEYS.map(k=>({id:k,label:k})),MATERIAL_KEYS[parseInt(ui.materialSlider.value)]);
     const rs=parseFloat(ui.sphere.value)||0,rc=parseFloat(ui.cylinder.value)||0,ra=parseInt(ui.axis.value)||0;
     ui.rxLine.innerHTML='<span class="eye">'+(p.side==='R'?'OD':'OS')+'</span><span>'+signed(rs)+'</span>'+
         (Math.abs(rc)>=0.125?'<span>'+signed(rc)+' × '+ra+'</span>':'<span>DS</span>')+
@@ -1520,17 +1632,20 @@ function readParams(){
         material:MATERIALS[mk],mode:currentLensMode,
         showRuler:ui.rulerToggle.checked,showDistOverlay:ui.distanceOverlayToggle.checked,
         side:document.querySelector('input[name="lensSide"]:checked').value,
-        add:(currentLensMode!=='sv'&&ui.addPower)?parseFloat(ui.addPower.value):0
+        add:currentLensMode!=='sv'?parseFloat(ui.addPower.value):0,
+        palDesign,reachFt:parseFloat(ui.reachFt.value),tuning:parseFloat(ui.tuning.value)
     };
 }
 
 function drawVisualization(){
     const p=lastParams=readParams();
     const phys=getPhysics(p),m=phys.analysis;
-    ui.clarityDiameterValue.textContent=m.corridor!==null?m.corridor.toFixed(1)+" mm corridor":Math.round(m.comfort)+" mm";
+    ui.clarityDiameterValue.textContent=m.corridor!==null?(m.corridor>=59?"Full width":m.corridor.toFixed(1)+" mm")+" (0.5 D limit)":Math.round(m.comfort)+" mm";
     ui.centerThicknessValue.textContent=m.centerT.toFixed(1)+" mm";
     ui.edgeThicknessValue.textContent=m.edgeT.toFixed(1)+" mm";
     updateRxCard(p,m);
+    if(currentView==='materials'){drawMaterials(p);return;}
+    if(currentView==='desk'){drawDesk(p);return;}
     updateRiskUI(p,phys);
     renderMapChrome(p,phys);
     drawMap(p,phys);
@@ -1572,6 +1687,395 @@ function drawLensProfile(centerT,edgeT){
 }
 
 // =========================
+// COMPARE MATERIALS
+// The same lens built in 1.60, 1.67 and 1.74: thickness, edge distortion and clarity.
+// =========================
+const LENS_TYPES = [{ id: 'sv', label: 'Single vision' }, { id: 'progressive', label: 'Progressive' }, { id: 'hd-multi', label: 'Multi-Functional' }];
+const COMPARE_KEYS = ['1.60', '1.67', '1.74'];
+const STRENGTHS = [{ id: 'mine', label: 'This prescription' }, { id: '-3', label: '−3.00' }, { id: '-6', label: '−6.00' }, { id: '-10', label: '−10.00' }, { id: '4', label: '+4.00' }];
+const MAT_MAPS = [
+  { id: 'wrap', label: 'Fishbowl and wrap', title: 'Fishbowl and wrap', sub: 'How deeply the lens curves away from flat at each point. Less depth means a flatter lens that looks less like a fishbowl.' },
+  { id: 'distortion', label: 'Bending of lines', title: 'Bending of straight lines', sub: 'How far the lens moves what you see from where it would be with no distortion. This depends mostly on the prescription, so the three look alike.' },
+  { id: 'clarity', label: 'Clarity', title: 'Centre and edge clarity', sub: 'Predicted sharpness at each point, at the distance that part of the lens is made for.' },
+  { id: 'thickness', label: 'Thickness', title: 'Thickness across the lens', sub: 'One colour scale for all three, so a redder edge is a thicker edge.' },
+];
+const COMPARE_FRAMES = [
+  { name: 'Small round', style: 'round', a: 45, b: 40, dbl: 21 },
+  { name: 'Narrow rectangle', style: 'rectangle', a: 50, b: 30, dbl: 18 },
+  { name: 'Classic wayfarer', style: 'wayfarer', a: 52, b: 41, dbl: 18 },
+  { name: 'Large square', style: 'square', a: 57, b: 46, dbl: 17 },
+  { name: 'Oversize aviator', style: 'aviator', a: 61, b: 52, dbl: 14 },
+];
+let matStrength = 'mine', matMap = 'wrap';
+const optionCache = new Map();
+
+function chips(list, active) {
+    return list.map(o => '<button class="map-chip' + (o.id === active ? ' active' : '') + '" data-id="' + o.id + '">' + o.label + '</button>').join('');
+}
+
+/** A built lens, kept so that switching views or chips is instant. `grid` samples the optics too. */
+function builtLens(p, overrides, grid) {
+    const params = lensParams(p, overrides), key = JSON.stringify(params);
+    let hit = optionCache.get(key);
+    if (!hit) {
+        if (optionCache.size > 80) optionCache.clear();
+        hit = { model: LensPhysics.build(params) };
+        const rim = hit.model.outline.points(1440);
+        const t = rim.map(q => hit.model.thickness(q[0], q[1])), k = t.indexOf(Math.max(...t));
+        hit.center = hit.model.surf.ct; hit.edge = t[k];
+        hit.edgeAngle = Math.atan2(rim[k][1], rim[k][0]);
+        // A plus progressive can be thickest a little off the pupil, so look inside the lens as well.
+        hit.thickest = Math.max(hit.edge, hit.center);
+        const o = hit.model.outline;
+        for (let y = o.top; y <= o.bottom; y += 2) for (let x = o.left; x <= o.right; x += 2)
+            if (o.contains(x, y)) hit.thickest = Math.max(hit.thickest, hit.model.thickness(x, y));
+        optionCache.set(key, hit);
+    }
+    if (grid && !hit.grid) hit.grid = buildLensGrid(hit.model);
+    return hit;
+}
+
+function lensWeight(model, density) {
+    const o = model.outline; let volume = 0;
+    for (let y = o.top + 0.5; y < o.bottom; y++) for (let x = o.left + 0.5; x < o.right; x++) if (o.contains(x, y)) volume += model.thickness(x, y);
+    return volume * density / 1000;
+}
+
+const SIDE_MM = 15;   // where the edge is judged: a good sideways glance, inside almost any frame
+
+/**
+ * Picture shift (%): how far the lens moves what you see at (x, y) from where it would be if the
+ * whole lens magnified like its centre, as a share of the distance from the centre.
+ */
+function pictureShift(grid, x, y, s) {
+    const R = LensPhysics.DEG;
+    const see = (X, Y) => {
+        if (!sampleGrid(grid, X, Y, s)) return null;
+        const r = Math.hypot(X, Y), t = r < 1e-6 ? 0 : Math.tan(s.theta * R) / r;
+        return [Math.tan(s.lon * R), Math.tan(s.lat * R) / Math.cos(s.lon * R), t * X, t * Y];
+    };
+    if (!grid.centre) {
+        const h = 1.5, e = see(h, 0), w = see(-h, 0), n = see(0, -h), q = see(0, h), dx = e[2] - w[2], dy = q[3] - n[3];
+        grid.centre = [(e[0] - w[0]) / dx, (q[0] - n[0]) / dy, (e[1] - w[1]) / dx, (q[1] - n[1]) / dy, see(0, 0)];
+    }
+    if (Math.hypot(x, y) < 2) return 0;
+    const [a, b, c, d, o] = grid.centre, v = see(x, y); if (!v) return NaN;
+    const ix = a * v[2] + b * v[3], iy = c * v[2] + d * v[3];
+    return 100 * Math.hypot(v[0] - o[0] - ix, v[1] - o[1] - iy) / Math.hypot(ix, iy);
+}
+/** Picture shift on the map's 0–1.1 colour scale: 2, 5, 10 and 25%. */
+function shiftScore(v) {
+    const xs = [0, 2, 5, 10, 25], ys = [0, 0.10, 0.30, 0.55, 1.0];
+    for (let i = 0; i < 4; i++) if (v <= xs[i + 1]) return lerp(ys[i], ys[i + 1], (v - xs[i]) / (xs[i + 1] - xs[i]));
+    return 1.1;
+}
+
+/** Depth of the lens's more curved face below its centre (mm): the hollow back of a minus lens, the bulging front of a plus. */
+function curveDepth(model, x, y) {
+    const front = LensPhysics.sag(model.surf.front, Math.hypot(x, y));
+    return Math.max(0, model.lens.m < 0 ? front + model.thickness(x, y) - model.surf.ct : front);
+}
+/** Curve of that face at its centre, in dioptres on the 1.53 scale lens gauges use. */
+function centreCurve(model) {
+    return 530 * (model.lens.m < 0 ? (model.surf.axis.c + model.surf.perp.c) / 2 : model.surf.front.c);
+}
+
+/** Centre and sideways figures for one material. */
+function lensQuality(lens, acc) {
+    const o = lens.model.outline, s = {}, y0 = lens.model.pal ? -4 : 0;
+    const clarity = (x, y) => sampleGrid(lens.grid, x, y, s) ? LensPhysics.logMar(taskBlur(MAP_TASKS[0], s.m, Math.hypot(s.j0, s.j45), acc)) : NaN;
+    let shift = 0, side = 0, n = 0;
+    for (const x of [-SIDE_MM, SIDE_MM]) {
+        const v = o.contains(x, y0) ? pictureShift(lens.grid, x, y0, s) : NaN;
+        if (!isNaN(v)) { shift += v; side = Math.max(side, clarity(x, y0)); n++; }
+    }
+    return { distortion: n ? shift / n : NaN, side: n ? LensPhysics.snellen(side) : '—', center: LensPhysics.snellen(clarity(0, y0)) };
+}
+
+function drawMaterials(p) {
+    const own = matStrength === 'mine', acc = accommodationFor(p.age);
+    const rx = own ? {} : { sph: parseFloat(matStrength), cyl: 0 };
+    const items = COMPARE_KEYS.map(k => {
+        const material = MATERIALS[k], lens = builtLens(p, { ...rx, material }, true);
+        const q = lensQuality(lens, acc);
+        return { key: k, material, lens, ...q, depth: Math.max(...lens.model.outline.points(360).map(v => curveDepth(lens.model, v[0], v[1]))), curve: centreCurve(lens.model), weight: lensWeight(lens.model, material.density) };
+    });
+    ui.strengthChips.innerHTML = chips(STRENGTHS, matStrength);
+    const [a, , c] = items, diff = a.lens.thickest - c.lens.thickest, atEdge = a.lens.edge >= a.lens.center;
+    const where = atEdge ? 'at the edge' : 'in the middle';
+    const step = items.map(i => i.key + ' is ' + one(i.lens.thickest) + ' mm').join(', ');
+    ui.matVerdict.textContent = (Math.abs(diff) < 0.3
+        ? 'Almost no difference ' + where + ' at this strength: ' + step + '.'
+        : 'Thickest point, ' + where + ': ' + step + '. Going from 1.60 to 1.74 saves ' + one(diff) + ' mm (' + Math.round(100 * diff / a.lens.thickest) + '%).')
+        + (a.depth - c.depth > 0.05 * a.depth ? ' The 1.74 is also flatter: its curve is ' + one(c.depth) + ' mm deep instead of ' + one(a.depth) + ' (' + Math.round(100 * (a.depth - c.depth) / a.depth) + '% less fishbowl and wrap).' : '')
+        + (items.every(i => i.center === a.center) ? ' Straight ahead, all three are equally clear.' : '');
+    drawSections(items);
+
+    const info = MAT_MAPS.find(m => m.id === matMap);
+    ui.matMapTitle.textContent = info.title; ui.matMapSub.textContent = info.sub;
+    ui.matMapChips.innerHTML = chips(MAT_MAPS, matMap);
+    ui.matGrid.innerHTML = items.map(i => '<div class="mat-col"><h4>' + i.key + '</h4><canvas data-key="' + i.key + '"></canvas>' +
+        '<div class="pair"><span>Thickest</span><b>' + one(i.lens.thickest) + ' mm</b></div>' +
+        '<div class="pair"><span>Curve depth</span><b>' + one(i.depth) + ' mm</b></div>' +
+        '<div class="pair"><span>Centre curve</span><b>' + one(i.curve) + ' D</b></div>' +
+        '<div class="pair"><span>Weight</span><b>' + one(i.weight) + ' g</b></div>' +
+        '<div class="pair"><span>Centre clarity</span><b>' + i.center + '</b></div>' +
+        '<div class="pair"><span>Side clarity</span><b>' + i.side + '</b></div>' +
+        '<div class="pair"><span>Lines bend</span><b>' + (isNaN(i.distortion) ? '—' : one(i.distortion) + '%') + '</b></div>' + '</div>').join('');
+    const maxT = Math.max(...items.map(i => matMap === 'wrap' ? i.depth : i.lens.thickest));
+    items.forEach(i => drawMiniMap(ui.matGrid.querySelector('[data-key="' + i.key + '"]'), i.lens, acc, maxT));
+    ui.matLegend.innerHTML = matMap === 'thickness' || matMap === 'wrap'
+        ? '<div class="scale-legend"><div class="bar" style="background:linear-gradient(90deg,' + [0, 0.2, 0.4, 0.6, 0.8, 1].map(t => 'rgb(' + Palette.sequential(t).map(Math.round).join(',') + ')').join(',') + ')"></div><div class="ends"><span>0 mm</span><span>' + one(maxT) + ' mm</span></div></div>'
+        : '<div class="band-legend">' + HEAT_BANDS.map((b, k) => '<div><div class="bar" style="background:' + b.color + '"></div><b>' +
+            (matMap === 'clarity' ? b.label : ['Under 2%', '2–5%', '5–10%', '10–25%', 'Over 25%'][k]) + '</b><span>' +
+            (matMap === 'clarity' ? b.meaning : ['very flat view', 'slight', 'some bend', 'strong bend', 'far edge'][k]) + '</span></div>').join('') + '</div>';
+    ui.matLegend.innerHTML += '<p class="map-note" style="margin-top:8px">“Curve depth” is how far the ' + (a.lens.model.lens.m < 0 ? 'back' : 'front') + ' of the lens curves away from flat by the rim. “Centre curve” is that face’s curve at the middle, on the 1.53 scale of a lens clock. All three are compared on the same front curve. Side clarity and line bending are judged ' + SIDE_MM + ' mm from the centre.</p>';
+
+    // Thickness by frame.
+    ui.frameTypeChips.innerHTML = chips(LENS_TYPES, p.mode);
+    const mine = { name: 'Your frame', ...p.frame };
+    const rows = [mine, ...COMPARE_FRAMES].map(f => ({ f, t: COMPARE_KEYS.map(k => builtLens(p, { ...rx, material: MATERIALS[k], frame: f }).thickest) }));
+    const top = Math.max(...rows.flatMap(r => r.t));
+    ui.frameSub.textContent = (own ? 'This prescription' : STRENGTHS.find(s => s.id === matStrength).label) + ', pupil distance ' + p.pd + ' mm. A bigger lens, or a pupil further from its middle, means a thicker edge on a minus lens.';
+    ui.frameTable.innerHTML = '<tr><th>Frame</th>' + COMPARE_KEYS.map(k => '<th>' + k + '</th>').join('') + '</tr>' + rows.map((r, i) =>
+        '<tr' + (i ? '' : ' class="mine"') + '><td>' + r.f.name + '<small>' + r.f.a + '□' + r.f.dbl + ', ' + r.f.b + ' tall</small></td>' +
+        r.t.map(t => '<td class="num">' + one(t) + ' mm<div class="barline" style="width:' + Math.round(100 * t / top) + '%"></div></td>').join('') + '</tr>').join('');
+}
+
+function fitCanvas(cv, heightCss) {
+    const w = cv.clientWidth || 300;
+    cv.style.height = heightCss + 'px';
+    cv.width = Math.round(w * dpr); cv.height = Math.round(heightCss * dpr);
+    const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return [c, w];
+}
+
+/** The three lenses cut through the thickest edge, front to the top, all at one scale. */
+function drawSections(items) {
+    const ang = items[0].lens.edge >= items[0].lens.center ? items[0].lens.edgeAngle : 0;
+    const angle = Math.cos(ang) < 0 ? ang + Math.PI : ang, cx = Math.cos(angle), sy = Math.sin(angle);
+    const cuts = items.map(i => {
+        const m = i.lens.model, o = m.outline, reach = d => { let r = 0; while (r < 60 && o.contains(d * (r + 0.1) * cx, d * (r + 0.1) * sy)) r += 0.1; return d * r; };
+        const t0 = reach(-1), t1 = reach(1), pts = [];
+        for (let k = 0; k <= 90; k++) {
+            const t = t0 + (t1 - t0) * k / 90, x = t * cx, y = t * sy;
+            const front = -LensPhysics.sag(m.surf.front, Math.abs(t));   // front bulges up
+            pts.push([t, front, front - m.thickness(x, y)]);
+        }
+        const z = pts.flatMap(q => [q[1], q[2]]);
+        return { i, pts, t0, t1, hi: Math.max(...z), lo: Math.min(...z) };
+    });
+    const cv = ui.sectionCanvas, width = cv.clientWidth || 700, labelW = 62, valueW = 92;
+    const span = Math.max(...cuts.map(c => c.t1 - c.t0)), scale = (width - labelW - valueW) / span, gap = 20;
+    const total = cuts.reduce((s, c) => s + (c.hi - c.lo) * scale + gap, 10);
+    const [g] = fitCanvas(cv, Math.ceil(total));
+    g.clearRect(0, 0, width, total);
+    let y0 = 12;
+    cuts.forEach(c => {
+        const X = t => labelW + (t - c.t0) * scale, Y = z => y0 + (c.hi - z) * scale;
+        g.beginPath();
+        c.pts.forEach((q, k) => k ? g.lineTo(X(q[0]), Y(q[1])) : g.moveTo(X(q[0]), Y(q[1])));
+        [...c.pts].reverse().forEach(q => g.lineTo(X(q[0]), Y(q[2])));
+        g.closePath();
+        g.fillStyle = 'rgba(95,184,232,0.38)'; g.fill();
+        g.strokeStyle = '#cfeaf8'; g.lineWidth = 1.4; g.stroke();
+        const mid = y0 + (c.hi - c.lo) * scale / 2;
+        g.font = '600 15px JetBrains Mono, monospace'; g.fillStyle = '#fff'; g.textAlign = 'left';
+        g.fillText(c.i.key, 4, mid + 5);
+        // Mark the thickest point.
+        const k = c.pts.reduce((b, q, n) => q[1] - q[2] > c.pts[b][1] - c.pts[b][2] ? n : b, 0), q = c.pts[k];
+        g.strokeStyle = '#ff9933'; g.lineWidth = 2.5;
+        g.beginPath(); g.moveTo(X(q[0]), Y(q[1])); g.lineTo(X(q[0]), Y(q[2])); g.stroke();
+        g.textAlign = 'right'; g.fillStyle = '#ffb366'; g.font = '600 14px JetBrains Mono, monospace';
+        g.fillText(one(c.i.lens.thickest) + ' mm', width - 2, mid - 2);
+        g.fillStyle = '#b9bccb'; g.font = '500 12px DM Sans, sans-serif';
+        g.fillText('curve ' + one(c.i.depth) + ' mm', width - 2, mid + 15);
+        y0 += (c.hi - c.lo) * scale + gap;
+    });
+    ui.sectionNote.textContent = 'Each lens cut through ' + (items[0].lens.edge >= items[0].lens.center ? 'its thickest edge' : 'the middle') + ', all at the same scale (' + Math.round(100 * scale * dpr / getPxPerMm()) + '% of actual size). The orange line is the thickest point; “curve” is how deep the bowl is at the rim.';
+}
+
+function drawMiniMap(cv, lens, acc, maxT) {
+    const o = lens.model.outline, w = cv.clientWidth || 200, spanX = o.right - o.left + 2, spanY = o.bottom - o.top + 2;
+    const W = Math.min(360, Math.round(w * dpr)), H = Math.round(W * spanY / spanX), mm = spanX / W, s = {};
+    cv.width = W; cv.height = H; cv.style.height = (w * spanY / spanX) + 'px';
+    const g = cv.getContext('2d'), img = g.createImageData(W, H), d = img.data;
+    for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+        const x = o.left - 1 + (px + 0.5) * mm, y = o.top - 1 + (py + 0.5) * mm;
+        if (!o.contains(x, y)) continue;
+        const ok = sampleGrid(lens.grid, x, y, s), k = 4 * (py * W + px);
+        let col;
+        if (matMap === 'wrap') col = Palette.sequential(curveDepth(lens.model, x, y) / maxT);
+        else if (!ok && matMap !== 'thickness') col = [42, 42, 52];
+        else if (matMap === 'thickness') col = Palette.sequential(s.thick / maxT);
+        else if (matMap === 'clarity') col = Palette.clarity(LensPhysics.logMar(taskBlur(MAP_TASKS[0], s.m, Math.hypot(s.j0, s.j45), acc)));
+        else { const v = pictureShift(lens.grid, x, y, s); if (isNaN(v)) continue; col = Palette.clarity(shiftScore(v)); sampleGrid(lens.grid, x, y, s); }
+        if (ok && matMap === 'distortion') {   // a square grid as it looks through the lens
+            const off = Math.min(Math.abs(s.lon / 7 - Math.round(s.lon / 7)), Math.abs(s.lat / 7 - Math.round(s.lat / 7))) * 7 / (mm * 2.3);
+            if (off < 1) col = Palette.mix(col, [16, 16, 24], 0.55 * (1 - off));
+        }
+        d[k] = col[0]; d[k + 1] = col[1]; d[k + 2] = col[2]; d[k + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    g.beginPath();
+    o.points(120).forEach((q, i) => { const X = (q[0] - o.left + 1) / mm, Y = (q[1] - o.top + 1) / mm; if (i) g.lineTo(X, Y); else g.moveTo(X, Y); });
+    g.closePath(); g.strokeStyle = '#0B0C10'; g.lineWidth = 3 * W / w; g.stroke();
+}
+
+// =========================
+// MULTIPLE SCREENS
+// One to three monitors on an arc, seen through each lens type, with the eyes and head sharing the turn.
+// =========================
+const SCREEN_SIZES = { '24': { w: 53, h: 30, label: '24 inch' }, '27': { w: 60, h: 34, label: '27 inch' }, '34': { w: 80, h: 34, label: '34 inch wide' } };
+const TEXT_X_HEIGHT_MM = 2.2;   // 12-point screen text
+const EYES_ONLY = 10;           // degrees the eyes cover before the head starts to turn
+let deskScreens = 2, deskSize = '27';
+
+/** Eye-turn direction → lens point, for looking at a world direction (degrees) through this lens. */
+function lensPointFor(grid, lon, lat, s) {
+    const L = 27.5, R = LensPhysics.DEG;
+    let x = L * Math.tan(clamp(lon, -60, 60) * R), y = L * Math.tan(clamp(lat, -50, 50) * R);
+    for (let k = 0; k < 12; k++) {
+        if (!sampleGrid(grid, x, y, s)) { x *= 0.93; y *= 0.93; continue; }
+        const dx = lon - s.lon, dy = lat - s.lat;
+        if (Math.abs(dx) + Math.abs(dy) < 0.15) break;
+        x += dx * 0.42; y += dy * 0.42;
+    }
+    return [x, y];
+}
+
+/** Dioptres of blur looking toward (lon, lat) relative to the head, using whichever eye sees it better. */
+function deskBlur(lens, plus, lon, lat, dist, acc, s) {
+    let best = Infinity;
+    for (const side of [1, -1]) {
+        const [x, y] = lensPointFor(lens.grid, side * lon, lat, s);
+        if (!lens.model.outline.contains(x, y) || !sampleGrid(lens.grid, x, y, s)) continue;
+        if (Math.abs(s.lon - side * lon) > 2 || Math.abs(s.lat - lat) > 2) continue;
+        best = Math.min(best, taskBlur({ d: dist }, s.m + plus, Math.hypot(s.j0, s.j45), acc));
+    }
+    return best;
+}
+
+function deskScreensLayout(dist) {
+    const size = SCREEN_SIZES[deskSize], half = Math.atan(size.w / 2 / dist) / LensPhysics.DEG, pitch = 2 * half + 1.5;
+    const top = 0, bottom = Math.atan(size.h / dist) / LensPhysics.DEG;   // top edge at eye level
+    const centers = Array.from({ length: deskScreens }, (_, i) => (i - (deskScreens - 1) / 2) * pitch);
+    return { half, top, bottom, centers, left: centers[0] - half - 1, right: centers[centers.length - 1] + half + 1 };
+}
+
+/** The screens with enlarged text, plus blurred copies of the whole picture to blend between. */
+let deskArtCache = { key: null };
+function deskArt(lay, W, H, pxDeg, xh) {
+    const key = [W, H, deskScreens, deskSize, xh.toFixed(1), lay.half.toFixed(2)].join('|');
+    if (deskArtCache.key === key) return deskArtCache;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d', { willReadFrequently: true });
+    g.fillStyle = '#22222e'; g.fillRect(0, 0, W, H);
+    const words = 'the quick report shows sales up four percent while open orders fell and new email from the team asks about friday lunch plans before noon'.split(' ');
+    lay.centers.forEach((c, i) => {
+        const x = (c - lay.half - lay.left) * pxDeg, w = 2 * lay.half * pxDeg, pad = xh * 0.9;
+        g.fillStyle = '#f4f5f7'; g.fillRect(x, 0, w, H);
+        g.save(); g.beginPath(); g.rect(x, 0, w, H); g.clip();
+        g.fillStyle = '#14161c'; g.font = '500 ' + (xh / 0.5) + 'px DM Sans, Arial, sans-serif'; g.textBaseline = 'alphabetic';
+        let n = i * 7;
+        for (let y = xh * 2.1; y < H - xh * 0.4; y += xh * 2.7) {
+            let tx = x + pad;
+            while (tx < x + w) { const word = words[n++ % words.length]; const ww = g.measureText(word + ' ').width; if (tx + ww > x + w - pad * 0.3) { n--; break; } g.fillText(word, tx, y); tx += ww; }
+        }
+        g.restore();
+    });
+    const src = g.getImageData(0, 0, W, H).data, levels = [src], sigmas = [0];
+    for (let k = 1; k <= 7; k++) { const sg = xh * 0.09 * Math.pow(1.55, k - 1); sigmas.push(sg); levels.push(gaussian(src, W, H, sg)); }
+    return deskArtCache = { key, levels, sigmas };
+}
+
+/** Gaussian blur as three box passes (canvas filters do not work in Safari). */
+function gaussian(src, W, H, sigma) {
+    let a = Float32Array.from(src), b = new Float32Array(a.length);
+    const r = Math.max(0.3, (Math.sqrt(4 * sigma * sigma + 1) - 1) / 2), ri = Math.floor(r), f = r - ri, norm = 1 / (2 * r + 1);
+    const pass = (from, to, n, lines, step, stride) => {
+        for (let l = 0; l < lines; l++) for (let ch = 0; ch < 3; ch++) {
+            const o = l * stride + ch, at = i => from[o + clamp(i, 0, n - 1) * step];
+            let sum = 0; for (let i = -ri; i <= ri; i++) sum += at(i);
+            for (let i = 0; i < n; i++) { to[o + i * step] = (sum + f * (at(i - ri - 1) + at(i + ri + 1))) * norm; sum += at(i + ri + 1) - at(i - ri); }
+        }
+    };
+    for (let k = 0; k < 3; k++) { pass(a, b, W, H, 4, 4 * W); pass(b, a, H, W, 4 * W, 4); }
+    return a;
+}
+
+function drawDesk(p) {
+    const cm = parseFloat(ui.deskDist.value), dist = cm / 100, turn = parseFloat(ui.headTurn.value) / 100, acc = accommodationFor(p.age);
+    const add = parseFloat(ui.addPower.value), lay = deskScreensLayout(cm);
+    ui.deskDistValue.textContent = Math.round(cm / 2.54) + ' in';
+    ui.headTurnValue.textContent = turn === 0 ? 'Eyes only' : turn < 0.5 ? 'Mostly eyes' : turn < 0.8 ? 'Eyes and head' : 'Mostly head';
+    ui.screenChips.innerHTML = chips([1, 2, 3].map(n => ({ id: String(n), label: n + (n > 1 ? ' screens' : ' screen') })), String(deskScreens));
+    ui.sizeChips.innerHTML = chips(Object.keys(SCREEN_SIZES).map(k => ({ id: k, label: SCREEN_SIZES[k].label })), deskSize);
+    ui.deskSub.textContent = 'Age ' + p.age + ', ADD +' + add.toFixed(2) + ', ' + Math.round(cm / 2.54) + ' inches away, ' + p.material.name + ', in your frame. Change these under the prescription controls.';
+    const plus = Math.min(add, 1 / dist);
+    const lenses = [
+        { id: 'sv', name: 'Single vision computer', plus, lens: builtLens(p, { mode: 'sv', sph: p.sph + plus }, true), note: 'One power, set for the screens. Not for walking around or driving.' },
+        { id: 'hd-multi', name: 'Multi-Functional', plus: 0, lens: builtLens(p, { mode: 'hd-multi', add }, true), note: 'Screens, desk and reading in one lens. Soft past about ' + p.reachFt + ' ft; not for driving.' },
+        { id: 'progressive', name: 'HD Progressive (' + PAL_DESIGNS[p.palDesign].label.toLowerCase() + ')', plus: 0, lens: builtLens(p, { mode: 'progressive', add }, true), note: 'Everything from driving to reading, so the screen zone is the narrowest of the three.' },
+    ];
+    if (ui.deskRows.children.length !== lenses.length) ui.deskRows.innerHTML = lenses.map(l => '<div class="desk-row" data-id="' + l.id + '"><div class="head"><b></b><span></span></div><canvas></canvas><p></p></div>').join('');
+    const cssW = ui.deskRows.querySelector('canvas').clientWidth || 700, W = Math.min(1400, Math.round(cssW * dpr));
+    const spanX = lay.right - lay.left, pxDeg = W / spanX, H = Math.round((lay.bottom - lay.top) * pxDeg);
+    const xh = Math.max(9 * W / cssW, H * 0.075);                         // drawn x-height, px
+    const magnify = xh / (Math.atan(TEXT_X_HEIGHT_MM / 10 / cm) / LensPhysics.DEG);   // px per real degree of text
+    const art = deskArt(lay, W, H, pxDeg, xh), s = {}, step = 1.5;
+    const cols = Math.ceil(spanX / step) + 1, rows = Math.ceil((lay.bottom - lay.top) / step) + 1;
+    const headFor = az => Math.sign(az) * turn * Math.max(0, Math.abs(az) - EYES_ONLY);
+    const midLat = (lay.top + lay.bottom) / 2, eyeDown = el => midLat + (el - midLat) * (1 - turn);   // the head nods by the same share
+    lenses.forEach(l => {
+        // Chin position that makes all the screens clearest together; the smallest tilt wins ties.
+        let chin = 0, bestCost = Infinity;
+        for (let c = -16; c <= 16; c += 2) {
+            let cost = Math.abs(c) * 0.006, n = 0, sum = 0;
+            for (const q of lay.centers) for (const u of [-0.8, -0.4, 0, 0.4, 0.8]) for (const v of [-0.7, 0, 0.7]) {
+                const az = q + u * lay.half;
+                const lm = LensPhysics.logMar(Math.min(4, deskBlur(l.lens, l.plus, az - headFor(az), eyeDown(midLat + v * midLat) + c, dist, acc, s)));
+                sum += lm + (lm > 0.15 ? 0.5 : 0); n++;   // crisp text first, then as little blur as possible
+            }
+            cost += sum / n;
+            if (cost < bestCost) { bestCost = cost; chin = c; }
+        }
+        const field = new Float32Array(cols * rows);
+        let readable = 0, crisp = 0, total = 0; const per = lay.centers.map(() => [0, 0]);
+        for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+            const az = lay.left + c * step, el = lay.top + r * step;
+            const blur = Math.min(4, deskBlur(l.lens, l.plus, az - headFor(az), eyeDown(el) + chin, dist, acc, s));
+            field[r * cols + c] = blur;
+            const k = lay.centers.findIndex(q => Math.abs(az - q) <= lay.half); if (k < 0 || el > lay.bottom) continue;
+            const lm = LensPhysics.logMar(blur); total++; per[k][1]++;
+            if (lm <= 0.30) readable++;
+            if (lm <= 0.15) { crisp++; per[k][0]++; }
+        }
+        const row = ui.deskRows.querySelector('[data-id="' + l.id + '"]'), cv = row.querySelector('canvas');
+        cv.width = W; cv.height = H; cv.style.height = (cssW * H / W) + 'px';
+        const g = cv.getContext('2d'), img = g.createImageData(W, H), d = img.data, { levels, sigmas } = art;
+        for (let y = 0; y < H; y++) {
+            const fy = Math.min(rows - 1.001, y / pxDeg / step), r0 = fy | 0, ty = fy - r0;
+            for (let x = 0; x < W; x++) {
+                const fx = Math.min(cols - 1.001, x / pxDeg / step), c0 = fx | 0, tx = fx - c0, i = r0 * cols + c0;
+                const blur = lerp(lerp(field[i], field[i + 1], tx), lerp(field[i + cols], field[i + cols + 1], tx), ty);
+                // Blur disc: dioptres × pupil, less the part the eye's depth of focus hides (as in logMar).
+                const disc = Math.max(0, blur - 0.107) * LensPhysics.PUPIL / 1000 / LensPhysics.DEG * magnify, sg = disc / 4;
+                let k = 0; while (k < sigmas.length - 2 && sg > sigmas[k + 1]) k++;
+                const t = clamp01((sg - sigmas[k]) / (sigmas[k + 1] - sigmas[k])), A = levels[k], B = levels[k + 1], q = 4 * (y * W + x);
+                d[q] = A[q] + (B[q] - A[q]) * t; d[q + 1] = A[q + 1] + (B[q + 1] - A[q + 1]) * t; d[q + 2] = A[q + 2] + (B[q + 2] - A[q + 2]) * t; d[q + 3] = 255;
+            }
+        }
+        g.putImageData(img, 0, 0);
+        const pct = Math.round(100 * crisp / total), color = pct >= 85 ? HEAT_BANDS[0].color : pct >= 50 ? HEAT_BANDS[2].color : HEAT_BANDS[3].color;
+        row.querySelector('b').textContent = l.name;
+        const tag = row.querySelector('span'); tag.textContent = pct + '% crisp'; tag.style.color = color;
+        const tilt = chin >= 4 ? ' Needs the chin raised about ' + chin + '°.' : chin <= -4 ? ' Needs the chin lowered about ' + -chin + '°.' : ' Head level.';
+        row.querySelector('p').textContent = (readable - crisp > total * 0.02 ? Math.round(100 * (readable - crisp) / total) + '% is readable but soft. ' : '') + (total - readable > total * 0.02 ? Math.round(100 * (total - readable) / total) + '% is too blurry to read. ' : '') + (deskScreens > 1 ? 'Crisp on each screen: ' + per.map(q => Math.round(100 * q[0] / q[1]) + '%').join(', ') + '.' : '') + tilt + ' ' + l.note;
+    });
+}
+
+// =========================
 // UI HELPERS
 // =========================
 function scheduleRedraw(){
@@ -1591,7 +2095,17 @@ function updateAndRedraw(){
     ui.monoPdValue.textContent=parseFloat(ui.monoPd.value).toFixed(1);
     const dec=(parseFloat(ui.eyeSize.value)+parseFloat(ui.bridge.value))/2-parseFloat(ui.monoPd.value);
     ui.decentrationReadout.textContent='Decentration '+dec.toFixed(1)+' mm '+(dec>=0?'(pupil sits nasal of the frame centre)':'(pupil sits temporal of the frame centre)');
-    if(currentLensMode!=='sv'&&ui.addPowerValue)ui.addPowerValue.textContent='+'+parseFloat(ui.addPower.value).toFixed(2);
+    ui.reachFtValue.textContent=ui.hdReach.textContent=parseFloat(ui.reachFt.value)+' ft';
+    ui.tuningValue.textContent='×'+parseFloat(ui.tuning.value).toFixed(2);
+    ui.palDesignChips.innerHTML=chips(Object.keys(PAL_DESIGNS).map(k=>({id:k,label:PAL_DESIGNS[k].label+' · '+PAL_DESIGNS[k].corridor+' mm corridor'})),palDesign);
+    const need=PAL_DESIGNS[palDesign].corridor+10,tall=parseFloat(ui.lensHeight.value);
+    ui.palFitHint.textContent=tall<need?'This frame is short for the '+PAL_DESIGNS[palDesign].label.toLowerCase()+' design: it wants a lens at least '+need+' mm tall.':palDesign==='standard'?'Standard reaches reading power sooner, so it suits short frames, but the clear middle is narrower.':'Wide changes power over a longer distance, so the clear middle is wider. You look a little lower to read.';
+    const isDesk=currentView==='desk',isPal=currentLensMode==='progressive',isMf=currentLensMode==='hd-multi';
+    ui.progressiveAddGroup.style.display=isDesk||currentLensMode!=='sv'?'block':'none';
+    ui.palDesignGroup.style.display=isDesk||isPal?'':'none';
+    ui.reachGroup.style.display=isDesk||isMf?'':'none';
+    ui.tuningGroup.style.display=isDesk||isPal||isMf?'':'none';
+    ui.addPowerValue.textContent='+'+parseFloat(ui.addPower.value).toFixed(2);
     scheduleRedraw();
 }
 
@@ -1603,7 +2117,6 @@ function adjustSlider(s,v){
 function setLensMode(mode){
     currentLensMode=mode;
     document.querySelectorAll('.lens-mode-btn').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));
-    ui.progressiveAddGroup.style.display=(mode!=='sv')?'block':'none';
     ui.hdInfoCallout.classList.toggle('visible',mode==='hd-multi');
     updateAndRedraw();
 }
@@ -1624,6 +2137,24 @@ controlsHeader.addEventListener('click',()=>{
 });
 
 controls.forEach(el=>el.addEventListener('input',updateAndRedraw));
+const onChip=(el,fn)=>el.addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b){fn(b.dataset.id);updateAndRedraw();}});
+onChip(ui.palDesignChips,id=>{palDesign=id;});
+onChip(ui.quickType,id=>setLensMode(id));
+onChip(ui.quickMaterial,id=>{ui.materialSlider.value=MATERIAL_KEYS.indexOf(id);});
+onChip(ui.strengthChips,id=>{matStrength=id;});
+onChip(ui.matMapChips,id=>{matMap=id;});
+onChip(ui.frameTypeChips,id=>{setLensMode(id);});
+onChip(ui.screenChips,id=>{deskScreens=parseInt(id);});
+onChip(ui.sizeChips,id=>{deskSize=id;});
+ui.deskDist.addEventListener('input',scheduleRedraw);
+ui.headTurn.addEventListener('input',scheduleRedraw);
+ui.viewTabs.addEventListener('click',e=>{
+    const b=e.target.closest('[data-view]');if(!b)return;
+    currentView=b.dataset.view;
+    document.querySelectorAll('.view-tab').forEach(t=>t.classList.toggle('active',t===b));
+    document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+currentView));
+    updateAndRedraw();
+});
 
 ui.mapModeChips.addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b){mapMode=b.dataset.mode;scheduleRedraw();}});
 ui.mapTaskChips.addEventListener('click',e=>{const b=e.target.closest('[data-task]');if(b){mapTask=b.dataset.task;scheduleRedraw();}});
